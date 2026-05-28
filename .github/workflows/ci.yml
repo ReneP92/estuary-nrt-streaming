@@ -1,0 +1,35 @@
+name: CI
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+
+jobs:
+  feeder:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install uv
+        run: pip install --no-cache-dir uv
+
+      - name: Sync dependencies
+        run: uv sync --project services/feeder
+
+      - name: Ruff format check
+        run: uv run --project services/feeder ruff format --check
+
+      - name: Ruff lint
+        run: uv run --project services/feeder ruff check
+
+      - name: Ty check
+        run: uv run --project services/feeder ty check
+
+      - name: Pytest
+        run: uv run --project services/feeder pytest

@@ -1,0 +1,68 @@
+name: estuary-nrt-streaming
+
+services:
+  postgres:
+    image: postgres:16
+    container_name: estuary_pg
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: postgres
+    command:
+      - "postgres"
+      - "-c"
+      - "wal_level=logical"
+      - "-c"
+      - "max_wal_senders=10"
+      - "-c"
+      - "max_replication_slots=10"
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./compose/postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d postgres"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  feeder:
+    build:
+      context: ./services/feeder
+    environment:
+      DATABASE_URL: ${DATABASE_URL:-postgresql://app:app_password@postgres:5432/market}
+      FEED_INTERVAL_SECONDS: ${FEED_INTERVAL_SECONDS:-2}
+      RANDOM_SEED: ${RANDOM_SEED:-1337}
+      SEED_INSTRUMENTS: ${SEED_INSTRUMENTS:-40}
+      SEED_PORTFOLIOS: ${SEED_PORTFOLIOS:-5}
+      PRICES_PER_TICK: ${PRICES_PER_TICK:-10}
+      TRADES_PER_TICK: ${TRADES_PER_TICK:-5}
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  estuary-setup:
+    profiles: ["setup"]
+    build:
+      context: ./services/estuary
+    environment:
+      FLOW_AUTH_TOKEN: ${FLOW_AUTH_TOKEN}
+      FLOW_NAMESPACE: ${FLOW_NAMESPACE:-acme/finance}
+
+      POSTGRES_HOST: ${POSTGRES_HOST:-postgres}
+      POSTGRES_PORT: ${POSTGRES_PORT:-5432}
+      POSTGRES_DB: ${POSTGRES_DB:-market}
+      POSTGRES_REPL_USER: ${POSTGRES_REPL_USER:-repl}
+      POSTGRES_REPL_PASSWORD: ${POSTGRES_REPL_PASSWORD:-repl_password}
+      POSTGRES_PUBLICATION: flow_publication
+
+      MOTHERDUCK_TOKEN: ${MOTHERDUCK_TOKEN}
+      MOTHERDUCK_DATABASE: ${MOTHERDUCK_DATABASE:-my_db}
+      MOTHERDUCK_SCHEMA: ${MOTHERDUCK_SCHEMA:-estuary}
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  postgres_data:

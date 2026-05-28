@@ -1,0 +1,82 @@
+# Flow catalog managed in-repo.
+# Namespace: ${FLOW_NAMESPACE}
+
+captures:
+  ${FLOW_NAMESPACE}/postgres-cdc:
+    endpoint:
+      connector:
+        image: ghcr.io/estuary/source-postgres:dev
+        config:
+          address: ${POSTGRES_HOST}:${POSTGRES_PORT}
+          user: ${POSTGRES_REPL_USER}
+          password: ${POSTGRES_REPL_PASSWORD}
+          database: ${POSTGRES_DB}
+          publication: ${POSTGRES_PUBLICATION}
+          namespace: public
+          advanced:
+            slot_name: flow_slot
+            watermark_table: public.flow_watermarks
+    bindings:
+      - resource:
+          table: venues
+        target: ${FLOW_NAMESPACE}/venues
+      - resource:
+          table: instruments
+        target: ${FLOW_NAMESPACE}/instruments
+      - resource:
+          table: prices
+        target: ${FLOW_NAMESPACE}/prices
+      - resource:
+          table: portfolios
+        target: ${FLOW_NAMESPACE}/portfolios
+      - resource:
+          table: trades
+        target: ${FLOW_NAMESPACE}/trades
+
+collections:
+  ${FLOW_NAMESPACE}/venues:
+    schema:
+      type: object
+      properties: {}
+  ${FLOW_NAMESPACE}/instruments:
+    schema:
+      type: object
+      properties: {}
+  ${FLOW_NAMESPACE}/prices:
+    schema:
+      type: object
+      properties: {}
+  ${FLOW_NAMESPACE}/portfolios:
+    schema:
+      type: object
+      properties: {}
+  ${FLOW_NAMESPACE}/trades:
+    schema:
+      type: object
+      properties: {}
+
+materializations:
+  ${FLOW_NAMESPACE}/motherduck:
+    endpoint:
+      connector:
+        image: ghcr.io/estuary/materialize-motherduck:dev
+        config:
+          token: ${MOTHERDUCK_TOKEN}
+          database: md:${MOTHERDUCK_DATABASE}
+          schema: ${MOTHERDUCK_SCHEMA}
+    bindings:
+      - source: ${FLOW_NAMESPACE}/venues
+        resource:
+          table: venues
+      - source: ${FLOW_NAMESPACE}/instruments
+        resource:
+          table: instruments
+      - source: ${FLOW_NAMESPACE}/prices
+        resource:
+          table: prices
+      - source: ${FLOW_NAMESPACE}/portfolios
+        resource:
+          table: portfolios
+      - source: ${FLOW_NAMESPACE}/trades
+        resource:
+          table: trades
