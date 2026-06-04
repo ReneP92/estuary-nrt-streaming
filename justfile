@@ -40,9 +40,9 @@ status:
 # Follow logs for key services.
 logs service="":
   if [[ -n "{{service}}" ]]; then
-    docker compose logs -f "{{service}}"
+  docker compose logs -f "{{service}}"
   else
-    docker compose logs -f postgres feeder
+  docker compose logs -f postgres feeder
   fi
 
 # Open a psql session against the local Postgres.
