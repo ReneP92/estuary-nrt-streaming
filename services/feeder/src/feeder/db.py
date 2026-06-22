@@ -7,6 +7,10 @@ from collections.abc import Iterable, Sequence
 
 import psycopg
 
+from feeder.log import get_logger
+
+logger = get_logger(__name__)
+
 
 def connect_with_retry(
     database_url: str, *, attempts: int = 60, delay_s: float = 1.0
@@ -14,11 +18,14 @@ def connect_with_retry(
     """Connect to Postgres, retrying for a bounded number of attempts."""
 
     last_err: Exception | None = None
-    for _ in range(attempts):
+    for attempt in range(1, attempts + 1):
         try:
-            return psycopg.connect(database_url, autocommit=False)
+            conn = psycopg.connect(database_url, autocommit=False)
+            logger.debug("connected to postgres (attempt %d)", attempt)
+            return conn
         except Exception as e:  # noqa: BLE001
             last_err = e
+            logger.debug("connection attempt %d failed: %s", attempt, e)
             time.sleep(delay_s)
 
     raise RuntimeError("failed to connect to Postgres") from last_err

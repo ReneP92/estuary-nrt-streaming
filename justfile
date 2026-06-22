@@ -17,9 +17,10 @@ init:
 build:
   docker compose build
 
-# Start Postgres and the feeder in the background.
+# Start Postgres and prepare the feeder container (not running).
 up:
-  docker compose up -d --build postgres feeder
+  docker compose up -d --build postgres
+  docker compose up --no-start --build --no-deps feeder
 
 # Start everything, including the Estuary setup image (still run via profile).
 up-all:
@@ -32,6 +33,10 @@ down:
 # Stop services and remove volumes (DATA LOSS).
 down-volumes:
   docker compose down -v
+
+# Clean up: stop services and remove volumes so DB re-inits on next up.
+clean:
+  docker compose down -v --remove-orphans
 
 # Show container status.
 status:
@@ -47,13 +52,14 @@ logs service="":
 
 # Open a psql session against the local Postgres.
 psql:
-  docker exec -it estuary_pg psql -U postgres -d postgres
+  docker exec -it estuary_pg psql -U postgres -d market
 
 # Bootstrap Estuary Cloud objects (requires FLOW_AUTH_TOKEN + MOTHERDUCK_TOKEN in .env).
 setup:
   docker compose --profile setup run --rm estuary-setup
 
-# Convenience: init + up
+# Convenience: init + up + run feeder in foreground.
 run:
   just init
   just up
+  docker compose up --no-deps feeder
